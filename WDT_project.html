@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URBAN EDGE | Premium Streetwear</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Space Grotesk', sans-serif; }
+        body { background: #0a0a0a; color: #f0f0f0; transition: background 0.3s; }
+        .navbar { background: #000000dd !important; backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,215,0,0.2); }
+        .card { background: #111; border: 1px solid rgba(255,215,0,0.15); border-radius: 1.2rem; transition: 0.3s; overflow: hidden; }
+        .card:hover { transform: translateY(-10px); border-color: #ffd700; box-shadow: 0 15px 30px rgba(255,215,0,0.1); }
+        .product-img { height: 280px; object-fit: cover; }
+        .btn-gold { background: linear-gradient(135deg, #ffd700, #ffb347); color: #000; font-weight: 700; border-radius: 50px; border: none; }
+        .btn-gold:hover { transform: scale(1.05); background: #ffd700; }
+        .section-title { background: linear-gradient(135deg, #ffd700, #fff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 700; }
+        
+        /* Cart Sidebar */
+        .cart-sidebar { position: fixed; top: 0; right: -450px; width: 450px; height: 100vh; background: #0f0f0f; border-left: 2px solid #ffd700; z-index: 1050; transition: 0.4s; padding: 20px; overflow-y: auto; }
+        .cart-sidebar.open { right: 0; }
+        .cart-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1040; display: none; }
+        .cart-overlay.show { display: block; }
+        .cart-item-img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; }
+
+        /* Login Modal Styling */
+        .modal-content { background: #0f0f0f; border: 1px solid #ffd700; border-radius: 1.5rem; }
+        .form-control:focus { background: #1a1a1a; color: white; border-color: #ffd700; box-shadow: none; }
+
+        @media (max-width: 768px) { .cart-sidebar { width: 100%; right: -100%; } }
+    </style>
+</head>
+<body>
+
+    <div class="cart-overlay" id="cartOverlay"></div>
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="text-warning m-0"><i class="fas fa-shopping-bag"></i> YOUR VAULT</h4>
+            <div>
+                <button class="btn btn-sm btn-outline-danger me-2" id="clearCartBtn" onclick="clearCart()" style="display:none;">CLEAR ALL</button>
+                <button id="closeCartBtn" class="btn-close btn-close-white"></button>
+            </div>
+        </div>
+        <div id="cartItemsList"></div>
+        <div class="border-top pt-3 mt-4">
+            <div class="d-flex justify-content-between mb-3 fs-5">
+                <span>Total:</span>
+                <span id="cartTotal" class="text-warning fw-bold">$0</span>
+            </div>
+            <button id="checkoutBtn" class="btn btn-gold w-100 py-3">COMPLETE PURCHASE</button>
+        </div>
+    </div>
+
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title section-title fs-3">MEMBER ACCESS</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label class="text-white-50 small mb-1">EMAIL ADDRESS</label>
+                            <input type="email" class="form-control bg-dark border-secondary text-white" placeholder="name@domain.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-white-50 small mb-1">PASSWORD</label>
+                            <input type="password" class="form-control bg-dark border-secondary text-white" placeholder="••••••••" required>
+                        </div>
+                        <button type="submit" class="btn btn-gold w-100 py-3 mt-3">Login</button>
+                    </form>
+                    <div class="text-center mt-4">
+                        <p class="small text-white-50">New to the edge? <a href="#" class="text-warning fw-bold text-decoration-none">register</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand fs-3 fw-bold text-warning" href="#home">URBAN EDGE</a>
+            <div class="d-none d-md-block text-white-50 small ms-3">
+                FLASH SALE ENDS: <span id="timer" class="text-warning fw-bold">00:00:00</span>
+            </div>
+            
+            <button class="navbar-toggler bg-warning" type="button" data-bs-toggle="collapse" data-bs-target="#navRes"><span class="navbar-toggler-icon"></span></button>
+            
+            <div class="collapse navbar-collapse" id="navRes">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a class="nav-link text-light" href="#mens">MEN</a></li>
+                    <li class="nav-item"><a class="nav-link text-light" href="#womens">WOMEN</a></li>
+                    <li class="nav-item"><a class="nav-link text-light" href="#streetwear">STREET</a></li>
+                    <li class="nav-item"><a class="nav-link text-light" href="#accessories">ACCESSORIES</a></li>
+                </ul>
+                <div class="d-flex align-items-center">
+                    <input type="text" id="searchInput" class="form-control form-control-sm bg-dark text-warning border-secondary rounded-pill me-3" placeholder="Search drops...">
+                    
+                    <button class="btn btn-outline-light border-0 me-2" id="loginTrigger" data-bs-toggle="modal" data-bs-target="#loginModal">
+                        <i class="fas fa-user"></i>
+                        <span id="userStatus" class="d-none d-md-inline ms-2 small">LOGIN</span>
+                    </button>
+
+                    <button class="btn btn-outline-warning position-relative" id="cartIconBtn">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="cartCountBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="pageContent"></div>
+
+    <footer class="py-5 border-top border-secondary mt-5">
+        <div class="container text-center">
+            <p class="text-white-50">&copy; 2026 URBAN EDGE — ENGINEERED FOR THE STREETS</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // --- DATABASE ---
+        const productsDB = {
+            mens: [
+                { id: "m1", name: "Oversized Hoodie", price: 129, img: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=500", badge: "Hype", brand: "Essentials" },
+                { id: "m2", name: "Cargo Pants", price: 149, img: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=500", badge: "New", brand: "Tactical" },
+                { id: "m3", name: "Bomber Jacket", price: 249, img: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=500", badge: "Limited", brand: "Flight" },
+                { id: "m5", name: "Vintage Graphic Tee", price: 65, img: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=500", badge: "Retro", brand: "Archive" }
+            ],
+            womens: [
+                { id: "w1", name: "Crop Zip Hoodie", price: 89, img: "https://images.unsplash.com/photo-1532453288672-3a27e9be9efd?w=500", badge: "Trending", brand: "Y2K" },
+                { id: "w2", name: "Leather Trousers", price: 199, img: "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?w=500", badge: "Edgy", brand: "Rebel" },
+                { id: "w3", name: "Boxy Blazer", price: 220, img: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500", badge: "Power", brand: "Studio" },
+                { id: "w4", name: "Utility Corset", price: 75, img: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=500", badge: "Hot", brand: "Vogue" },
+                { id: "w5", name: "Cargo Maxi Skirt", price: 110, img: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=500", badge: "New", brand: "Nomad" }
+            ],
+            streetwear: [
+                { id: "s1", name: "Graffiti Anorak", price: 165, img: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=500", badge: "Art", brand: "Banksy" },
+                { id: "s2", name: "High-Top Sneakers", price: 299, img: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500", badge: "Grail", brand: "Apex" },
+                { id: "s3", name: "Puffer Coat", price: 350, img: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=500", badge: "Ice", brand: "North" },
+                { id: "s4", name: "Utility Vest", price: 130, img: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500", badge: "Core", brand: "Tactical" },
+                { id: "s5", name: "Baggy Skate Jeans", price: 95, img: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=500", badge: "90s", brand: "Loose" }
+            ],
+            accessories: [
+                { id: "a1", name: "Cuban Link Chain", price: 120, img: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=500", badge: "Iced", brand: "Gold" },
+                { id: "a2", name: "Cyber Shades", price: 180, img: "https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=500", badge: "Vision", brand: "Neon" },
+                { id: "a3", name: "Tech Backpack", price: 210, img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500", badge: "Gear", brand: "Nomad" },
+                { id: "a4", name: "Leather Mask", price: 55, img: "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=500", badge: "Dark", brand: "Avant" },
+                { id: "a5", name: "Logo Beanie", price: 40, img: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=500", badge: "Essential", brand: "Edge" }
+            ]
+        };
+
+        // --- STATE ---
+        let cart = JSON.parse(localStorage.getItem('urbanCart')) || [];
+        let isLoggedIn = false;
+
+        // --- AUTH LOGIC ---
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = this.querySelector('input[type="email"]').value;
+            isLoggedIn = true;
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('loginModal'));
+            modal.hide();
+            
+            const userDisplay = email.split('@')[0].toUpperCase();
+            document.getElementById('userStatus').innerText = userDisplay;
+            document.getElementById('loginTrigger').classList.replace('btn-outline-light', 'btn-outline-warning');
+            
+            showToast(`ACCESS GRANTED. WELCOME, ${userDisplay}.`);
+        });
+
+        // --- CART LOGIC ---
+        function saveCart() { 
+            localStorage.setItem('urbanCart', JSON.stringify(cart)); 
+            updateCartUI(); 
+        }
+
+        // --- NEW: CLEAR CART FUNCTION ---
+        function clearCart() {
+            if (cart.length > 0) {
+                if (confirm("Are you sure you want to clear your vault?")) {
+                    cart = [];
+                    saveCart();
+                    showToast("Vault cleared successfully.");
+                }
+            }
+        }
+
+        function updateCartUI() {
+            const count = cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cartCountBadge').innerText = count;
+            const list = document.getElementById('cartItemsList');
+            const clearBtn = document.getElementById('clearCartBtn');
+
+            if (cart.length === 0) {
+                list.innerHTML = `<p class="text-center text-muted py-5">Vault is empty.</p>`;
+                document.getElementById('cartTotal').innerText = "$0";
+                clearBtn.style.display = 'none';
+                return;
+            }
+
+            clearBtn.style.display = 'inline-block';
+            let total = 0;
+            list.innerHTML = cart.map((item, idx) => {
+                total += item.price * item.qty;
+                return `
+                <div class="d-flex gap-3 mb-3 border-bottom border-secondary pb-3">
+                    <img src="${item.img}" class="cart-item-img">
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between"><h6>${item.name}</h6><i class="fas fa-times text-danger" style="cursor:pointer" onclick="removeItem(${idx})"></i></div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="text-warning">$${item.price}</span>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary" onclick="changeQty(${idx}, -1)">-</button>
+                                <button class="btn btn-outline-secondary disabled text-light">${item.qty}</button>
+                                <button class="btn btn-outline-secondary" onclick="changeQty(${idx}, 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('cartTotal').innerText = `$${total}`;
+        }
+
+        window.changeQty = (idx, delta) => {
+            cart[idx].qty += delta;
+            if (cart[idx].qty < 1) cart.splice(idx, 1);
+            saveCart();
+        };
+
+        window.removeItem = (idx) => { cart.splice(idx, 1); saveCart(); };
+
+        document.getElementById('checkoutBtn').onclick = () => {
+            if (!isLoggedIn) {
+                showToast("⚠️ AUTHENTICATION REQUIRED FOR CHECKOUT");
+                new bootstrap.Modal(document.getElementById('loginModal')).show();
+            } else if (cart.length === 0) {
+                showToast("Vault is empty. Add items before checking out.");
+            } else {
+                showToast("🚀 INITIALIZING SECURE TRANSACTION...");
+            }
+        };
+
+        // --- DYNAMIC RENDERING ---
+        function renderProductGrid(data, title) {
+            let html = `<div class="container mt-5"><h2 class="section-title mb-4">${title.toUpperCase()}</h2><div class="row g-4">`;
+            data.forEach(p => {
+                html += `
+                <div class="col-lg-3 col-md-4 col-6">
+                    <div class="card h-100">
+                        <div class="position-relative">
+                            <img src="${p.img}" class="product-img card-img-top">
+                            <span class="position-absolute top-0 start-0 m-2 badge bg-warning text-dark fw-bold">${p.badge}</span>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="text-light mb-1">${p.name}</h6>
+                            <p class="text-white-50 small mb-2">${p.brand}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-warning fw-bold">$${p.price}</span>
+                                <button class="btn btn-sm btn-gold" onclick="addToCart('${p.id}')"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            return html + `</div></div>`;
+        }
+
+        window.addToCart = (id) => {
+            const all = Object.values(productsDB).flat();
+            const p = all.find(item => item.id === id);
+            const exist = cart.find(i => i.id === id);
+            if (exist) exist.qty++; else cart.push({...p, qty: 1});
+            saveCart();
+            showToast(`Added ${p.name} to vault!`);
+        };
+
+        // --- SEARCH ENGINE ---
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const all = Object.values(productsDB).flat();
+            const filtered = all.filter(p => p.name.toLowerCase().includes(term) || p.brand.toLowerCase().includes(term));
+            document.getElementById('pageContent').innerHTML = renderProductGrid(filtered, term ? `Results for "${term}"` : "All Drops");
+        });
+
+        // --- FLASH SALE TIMER ---
+        function startTimer(d) {
+            setInterval(() => {
+                let h = Math.floor(d / 3600), m = Math.floor((d % 3600) / 60), s = d % 60;
+                document.getElementById('timer').innerText = `${h}:${m}:${s < 10 ? '0'+s : s}`;
+                d--;
+            }, 1000);
+        }
+        startTimer(18000);
+
+        // --- NOTIFICATIONS ---
+        function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = "position-fixed bottom-0 end-0 m-3 p-3 bg-warning text-dark fw-bold rounded shadow-lg";
+            t.style.zIndex = "2000";
+            t.innerHTML = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        // --- ROUTING ---
+        function renderPage() {
+            const hash = window.location.hash.slice(1) || 'home';
+            let html = '';
+            if (hash === 'home') {
+                html = renderProductGrid(productsDB.mens, " New Arrivals") + renderProductGrid(productsDB.streetwear, "Streetwear Vault");
+            } else if (productsDB[hash]) {
+                html = renderProductGrid(productsDB[hash], hash);
+            }
+            document.getElementById('pageContent').innerHTML = html;
+        }
+
+        // --- INITIALIZE ---
+        document.getElementById('cartIconBtn').onclick = () => { 
+            document.getElementById('cartSidebar').classList.add('open'); 
+            document.getElementById('cartOverlay').classList.add('show'); 
+        };
+        document.getElementById('closeCartBtn').onclick = document.getElementById('cartOverlay').onclick = () => { 
+            document.getElementById('cartSidebar').classList.remove('open'); 
+            document.getElementById('cartOverlay').classList.remove('show'); 
+        };
+        window.onhashchange = renderPage;
+        updateCartUI();
+        renderPage();
+    </script>
+</body>
+</html>
